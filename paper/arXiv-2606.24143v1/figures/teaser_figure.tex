@@ -1,0 +1,11 @@
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\linewidth]{figures/teaser_cached_teacher.pdf}
+% \caption{Asynchronous OPD estimator-design view.}
+%\label{fig:teaser-design-view}
+\caption{Estimator design for asynchronous OPD.
+(a) Dense KL is the full-vocabulary reference, but full teacher-logit caches are costly to store or transfer in asynchronous OPD.
+(b) Sparse top-$k$ exposes a support mismatch under staleness: forward KL is teacher-supported, but reverse KL is student-supported and may require actions outside the cached teacher-scored support.
+(c) One-sample Monte Carlo is correctable in expectation by importance sampling, but has high variance; our estimator recomputes $A_\theta$ at learner time and uses multi-sample MC to reduce variance.}
+\label{fig:teaser}
+\end{figure}

@@ -1,0 +1,129 @@
+\begin{comment}
+\begin{wrapfigure}{r}{0.36\linewidth}
+\vspace{5pt}
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  font=\scriptsize,
+  >=Latex,
+  state/.style={draw=black!65, fill=black!4, rounded corners=2pt,
+    text width=0.58cm, align=center, minimum height=0.34cm, inner sep=1.2pt},
+  action/.style={draw=black!70, fill=black!6, rounded corners=2pt,
+    minimum width=0.58cm, minimum height=0.28cm, inner sep=1.1pt},
+  main/.style={-{Latex[length=1.6mm]}, thick, draw=black!82},
+  branch/.style={draw=black!70, thick},
+  note/.style={font=\scriptsize, align=center},
+  tiny/.style={font=\scriptsize}
+]
+
+\filldraw[draw=black!20, fill=black!3, rounded corners=2pt]
+  (-0.48,-0.30) rectangle (4.42,0.66);
+
+\node[font=\footnotesize, align=center] at (1.90,0.39) {one student rollout path};
+
+\node[state] (s0) at (0,0) {$s_t$};
+\node[state] (s1) at (1.48,0) {$s_{t+1}$};
+\node[state] (s2) at (2.96,0) {$s_{t+2}$};
+
+\draw[main] (s0) -- (s1);
+\draw[main] (s1) -- (s2);
+\draw[main] (s2.east) -- ++(0.58,0);
+\node[anchor=west] at (3.78,0) {$\cdots$};
+
+\foreach \x/\stateNode/\lab in {0/s0/t,1.48/s1/{t+1},2.96/s2/{t+2}} {
+  \draw[branch] (\stateNode.south) -- (\x,-1.52);
+  \draw[branch] (\x,-0.50) -- ++(0.28,0)
+    node[anchor=west] {$a_{\lab,1}$};
+  \draw[branch] (\x,-0.84) -- ++(0.28,0)
+    node[anchor=west] {$a_{\lab,2}$};
+  \draw[branch] (\x,-1.18) -- ++(0.28,0)
+    node[anchor=west] {$\cdots$};
+  \draw[branch] (\x,-1.52) -- ++(0.28,0)
+    node[anchor=west] {$a_{\lab,m}$};
+}
+
+\node[font=\footnotesize, align=center] at (1.90,-1.92)
+  {$m$ local samples per timestep};
+
+\end{tikzpicture}%
+}
+\caption{Multi-sample MC.}
+\label{fig:multisample-mc-schematic}
+\vspace{-10pt}
+\end{wrapfigure}
+\end{comment}
+
+\begin{wrapfigure}{r}{0.37\linewidth}
+\vspace{0pt}
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  font=\scriptsize,
+  >=Latex,
+  state/.style={draw=black!65, fill=black!4, rounded corners=2pt,
+    text width=1.05cm, align=center, minimum height=0.52cm, inner sep=1.4pt},
+  action/.style={draw=black!70, fill=black!6, rounded corners=2pt,
+    text width=0.82cm, align=center, minimum height=0.52cm, inner sep=1.1pt},
+  main/.style={-{Latex[length=1.6mm]}, thick, draw=black!82},
+  branch/.style={draw=black!70, thick},
+  guide/.style={draw=black!70, thick, densely dashed},
+  op/.style={draw=black!70, fill=white, circle, inner sep=0pt,
+    minimum size=0.10cm, font=\tiny},
+  note/.style={font=\scriptsize, align=center},
+  tiny/.style={font=\scriptsize}
+]
+
+\filldraw[draw=black!20, fill=black!3, rounded corners=2pt]
+  (-0.65,-0.4) rectangle (5.44,0.9);
+
+\node[font=\small, align=center] at (2.30,0.56) {one student rollout path};
+
+\node[state] (s0) at (0,0) {\shortstack{$s_t$\\[-1pt]\tiny\texttt{hello}}};
+\node[state] (s1) at (1.86,0) {\shortstack{$s_{t+1}$\\[-1pt]\tiny\texttt{... what}}};
+\node[state] (s2) at (3.72,0) {\shortstack{$s_{t+2}$\\[-1pt]\tiny\texttt{... is}}};
+
+\draw[main] (s0) -- (s1);
+\draw[main] (s1) -- (s2);
+\node[op] (op0) at (0.89,0) {$+$};
+\node[op] (op1) at (2.75,0) {$+$};
+\draw[main] (s2.east) -- ++(0.58,0);
+\node[anchor=west] at (4.81,0) {$\cdots$};
+
+\foreach \x/\stateNode in {0/s0,1.86/s1,3.72/s2} {
+  \draw[branch] (\stateNode.south) -- (\x,-1.54);
+}
+
+\node[action] (a01) at (0.89,-0.82)
+  {\shortstack{$a_{t,1}$\\[-1pt]\tiny\texttt{what}}};
+\node[action] (a02) at (0.89,-1.54)
+  {\shortstack{$a_{t,2}$\\[-1pt]\tiny\texttt{how}}};
+
+\node[action] (a11) at (2.75,-0.82)
+  {\shortstack{$a_{t+1,1}$\\[-1pt]\tiny\texttt{is}}};
+\node[action] (a12) at (2.75,-1.54)
+  {\shortstack{$a_{t+1,2}$\\[-1pt]\tiny\texttt{did}}};
+
+\draw[guide] (a01.north) -- (op0.south);
+\draw[guide] (a11.north) -- (op1.south);
+
+\node[action] (a21) at (4.61,-0.82)
+  {\shortstack{$a_{t+2,1}$\\[-1pt]\tiny\texttt{your}}};
+\node[action] (a22) at (4.61,-1.54)
+  {\shortstack{$a_{t+2,2}$\\[-1pt]\tiny\texttt{going}}};
+
+\draw[branch] (0,-0.82) -- (a01.west);
+\draw[branch] (0,-1.54) -- (a02.west);
+\draw[branch] (1.86,-0.82) -- (a11.west);
+\draw[branch] (1.86,-1.54) -- (a12.west);
+\draw[branch] (3.72,-0.82) -- (a21.west);
+\draw[branch] (3.72,-1.54) -- (a22.west);
+
+\node[font=\small, align=center] at (2.30,-2.3)
+  {example: $m=2$ local samples per timestep};
+
+\end{tikzpicture}%
+}
+\caption{Multi-sample MC ($m=2$).}
+\label{fig:multisample-mc-schematic}
+\vspace{0pt}
+\end{wrapfigure}

@@ -1,0 +1,46 @@
+\begin{figure}[t]
+\centering
+\begin{subfigure}[t]{0.32\linewidth}
+\centering
+\includegraphics[width=\linewidth]{figures/async_scheduler_accuracy_qwen3_mc64_1p7b.pdf}
+\caption{MC64, 1.7B}
+\label{fig:asyncopd-accuracy-mc64-1-7b}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.32\linewidth}
+\centering
+\includegraphics[width=\linewidth]{figures/async_scheduler_accuracy_qwen3_mc64_4b.pdf}
+\caption{MC64, 4B}
+\label{fig:asyncopd-accuracy-mc64-4b}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.32\linewidth}
+\centering
+\includegraphics[width=\linewidth]{figures/async_scheduler_accuracy_qwen3_mc64_8b.pdf}
+\caption{MC64, 8B}
+\label{fig:asyncopd-accuracy-mc64-8b}
+\end{subfigure}
+\par\medskip
+\begin{subfigure}[t]{0.32\linewidth}
+\centering
+\includegraphics[width=\linewidth]{figures/async_scheduler_accuracy_qwen3_mc1_1p7b.pdf}
+\caption{MC1, 1.7B}
+\label{fig:asyncopd-accuracy-mc1-1-7b}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.32\linewidth}
+\centering
+\includegraphics[width=\linewidth]{figures/async_scheduler_accuracy_qwen3_mc1_4b.pdf}
+\caption{MC1, 4B}
+\label{fig:asyncopd-accuracy-mc1-4b}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.32\linewidth}
+\centering
+\includegraphics[width=\linewidth]{figures/async_scheduler_accuracy_qwen3_mc1_8b.pdf}
+\caption{MC1, 8B}
+\label{fig:asyncopd-accuracy-mc1-8b}
+\end{subfigure}
+\caption{Train-time AIME24 Avg@32 for Qwen3 1.7B, 4B, and 8B students with thinking disabled, using MC64 and MC1. Lines are 3-point moving averages; faint markers are raw evaluations; colors denote scheduler. AsyncOPD reaches later checkpoints sooner, so its accuracy improves earlier in wall-clock time.}
+\label{fig:asyncopd-accuracy-qwen3-by-loss-model}
+\end{figure}

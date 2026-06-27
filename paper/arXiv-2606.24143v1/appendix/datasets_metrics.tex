@@ -1,0 +1,33 @@
+\section{Datasets and Metrics}
+\label{app:datasets-metrics}
+
+\paragraph{Training data.}
+We filter the DeepMath dataset~\citep{he2025deepmath} to retain 57{,}630 math problems with difficulty level greater than or equal to 6, and use this filtered subset as the training data.
+
+\paragraph{Evaluation datasets.}
+\Cref{tab:app-eval-datasets} lists the evaluation datasets used: AIME 2024~\citep{aime2024}, AIME 2025~\citep{aime2025}, and AMC 2023~\citep{amc}. AIME24 is evaluated every 20 steps. The remaining datasets are only evaluated for the final checkpoint.
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.08}
+\caption{Evaluation datasets.}
+\label{tab:app-eval-datasets}
+\begin{tabular}{@{}lr@{}}
+\toprule
+Dataset & Problems \\
+\midrule
+AIME 2024 & 30 \\
+AIME 2025 & 30 \\
+AMC 2023 & 40 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Accuracy metric.}
+Evaluation samples 32 responses per problem. For a dataset $D$, the reported Avg@32 is the mean per-problem pass rate,
+\begin{equation}
+\mathrm{Avg@32}(D)=100\cdot\frac{1}{|D|}\sum_{i\in D}\frac{c_i}{32},
+\end{equation}
+where $c_i$ is the number of sampled responses judged correct for problem $i$. Paper tables and plots use Avg@32 unless noted otherwise.

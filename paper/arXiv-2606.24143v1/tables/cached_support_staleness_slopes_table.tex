@@ -1,0 +1,87 @@
+\begin{comment}
+\begin{table}[!b]
+\centering
+\caption{Cached-support staleness-sensitivity slopes. Entries fit accuracy
+against $\log_2(\mathrm{staleness}+1)$; more negative values indicate stronger
+degradation with staleness.}
+\label{tab:cached-support-staleness-slopes}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.08}
+\resizebox{0.60\linewidth}{!}{%
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Benchmark
+& MC1
+& MC4
+& MC16
+& MC64
+& Top-$k$
+& Top-$k$, no IS
+& Forward KL \\
+\cmidrule(r){1-1}\cmidrule(l){2-8}
+AIME24 & -0.69 & -0.42 & -0.46 & \underline{-0.34} & -1.94 & -1.78 & \textbf{-0.17} \\
+AIME25 & -0.38 & -0.23 & -0.24 & \underline{-0.11} & -1.95 & -0.40 & \textbf{0.00} \\
+AMC & -1.12 & -0.87 & \underline{-0.74} & -0.84 & -4.75 & -1.79 & \textbf{-0.51} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+\end{comment}
+
+\begin{table}[!b]
+\centering
+\caption{Staleness-sensitivity slopes. Entries fit accuracy against
+$\log_2(\mathrm{staleness}+1)$; more negative values indicate stronger
+degradation with staleness.}
+\label{tab:staleness-sensitivity-slopes}
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+%\renewcommand{\arraystretch}{1.08}
+
+\begin{subtable}[t]{0.65\linewidth}
+\centering
+\caption{Policy-gradient surrogates}
+\label{tab:local-signal-staleness-slopes}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Benchmark
+& $A_{\mathrm{old}}$ (clip)
+& $A_{\mathrm{old}}$
+& $A_\theta$ (clip)
+& $A_\theta$
+& $A_{\mathrm{old}}$ (M2PO)
+& $A_\theta$ (M2PO) \\
+\cmidrule(r){1-1}\cmidrule(l){2-7}
+AIME24 & -1.44 & -3.99 & -1.64 & \underline{-0.69} & \textbf{-0.66} & -1.00 \\
+AIME25 & -1.42 & -3.69 & -1.88 & \textbf{-0.38} & \underline{-0.78} & -0.81 \\
+AMC & -3.06 & -8.00 & -4.06 & \textbf{-1.12} & -1.75 & \underline{-1.72} \\
+\bottomrule
+\end{tabular}%
+}
+\end{subtable}
+\hfill
+\begin{subtable}[t]{0.33\linewidth}
+\centering
+\caption{Multi-sample MC}
+\label{tab:cached-support-staleness-slopes}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Benchmark
+& MC1
+& MC4
+& MC16
+& MC64 \\
+\cmidrule(r){1-1}\cmidrule(l){2-5}
+AIME24 & -0.69 & \underline{-0.42} & -0.46 & \textbf{-0.34} \\
+AIME25 & -0.38 & \underline{-0.23} & -0.24 & \textbf{-0.11} \\
+AMC & -1.12 & -0.87 & \textbf{-0.74} & \underline{-0.84} \\
+\bottomrule
+\end{tabular}%
+}
+\end{subtable}
+
+
+\end{table}

@@ -1,0 +1,100 @@
+\section{Introduction}
+\label{sec:introduction}
+
+\input{figures/teaser_figure}
+
+On-policy distillation
+(OPD)~\citep{opd-survey,minillm,gkd} and reinforcement learning (RL)~\citep{rl-survey,dapo} have become central post-training methods
+for improving large language model (LLM) reasoning~\citep{deepseek-r1},
+including mathematics~\citep{grpo} and coding~\citep{glm-5}. 
+OPD trains a student on its own rollouts using dense token-level feedback from a
+teacher~\citep{tml-opd}, whereas RL learns from reward feedback on rollouts.
+%RL learns from reward feedback on sampled rollouts, whereas OPD trains a student on its own rollouts using dense token-level feedback from a teacher~\citep{tml-opd}. 
+%By combining the on-policy relevance of RL with the dense supervision of distillation, OPD provides an effective and efficient route for LLM post-training, especially for smaller student models~\citep{qwen3}.
+OPD provides an effective and efficient route for LLM post-training, especially
+for smaller student models~\citep{qwen3}.
+Recent work shows that OPD is not limited to distilling large teachers into
+small students: it also supports on-policy self-distillation~\citep{opsd} and
+multi-teacher distillation from domain-specialized teachers comparable in size
+to the student~\citep{deepseekv4,mimo-v2-flash}.
+
+OPD and RL inherit an on-policy systems bottleneck: each learner
+update must wait for fresh rollouts from the model being trained~\citep{rollpacker}. For reasoning
+tasks, these rollouts are long and expensive, so synchronous training often
+waits on generation rather than updating the model, leaving learners
+underutilized. 
+Asynchronous RL~\citep{async-rlhf,areal} relieves this
+bottleneck by decoupling rollout generation from learner updates: rollout
+workers keep generating data while the learner updates on earlier rollouts,
+improving training efficiency and hardware utilization~\citep{areal-hex,streamrl,laminar}.
+A similar pipeline can be applied to OPD by running student rollout, teacher
+scoring, and learner updates in parallel~\citep{verl}.
+
+However, asynchronous execution introduces stale-policy data, and learning from such data can degrade model quality~\citep{scalerl}.
+This creates a trade-off: more aggressive asynchrony improves training throughput, but it also increases the policy lag between rollout and learning.
+Prior work on asynchronous RL
+therefore studies how to stabilize learning from stale-policy
+data~\citep{areal,m2po,a-3po}. However, it remains underexplored whether these
+ideas and stale-data solutions transfer to OPD, because practical
+implementations of OPD expose a different feedback interface. Teacher feedback
+is often implemented through local KL losses, which require teacher scores over
+actions at student-visited prefixes. Since full-vocabulary teacher logits are
+expensive to store or transfer, especially in an asynchronous pipeline, teacher
+scores are usually cached only on a finite set of actions~(\cref{fig:teaser}). Once the learner
+receives a teacher-scored cache, it can recompute current-student log
+probabilities on cached actions, but it cannot recover teacher scores for
+actions that were never scored.
+This raises three questions that structure
+our study: (i) how asynchronous OPD behaves under staleness, (ii) whether
+asynchronous RL ideas and stale-data solutions transfer to OPD, and (iii) how
+finite teacher-score caches shape OPD estimator design. 
+
+First, we study how KL direction shapes staleness. 
+Under asynchronous OPD with cached teacher scores, the same stale rollout
+cache can affect different KL objectives differently.
+As illustrated in
+\cref{fig:teaser}, forward KL is teacher-weighted and is more robust to stale
+rollouts, whereas reverse KL is student-weighted and becomes vulnerable when
+current-student actions fall outside the scored cache. We therefore focus on
+reverse-KL OPD in the remainder of the staleness analysis.
+
+Second, focusing on the reverse-KL case, we ask whether methods designed to
+stabilize asynchronous RL can also mitigate OPD staleness. This comparison is
+natural because reverse KL in OPD admits an RL-style policy-gradient surrogate, where
+the teacher-student log-ratio acts as a token-level advantage. We therefore
+evaluate PPO-style clipping~\citep{ppo}, decoupled PPO~\citep{areal}, and
+M2PO~\citep{m2po}. In our experiments, they do not improve over a simpler
+OPD-specific surrogate: recomputing the reverse-KL token-level advantage under
+the current student at learner time without clipping.
+
+Third, we return to the teacher-cache constraint and study the resulting
+bias-variance tradeoff for sparse and sampled reverse-KL OPD implementations.
+Stale student top-$k$ supports provide deterministic coverage but are
+support-mismatched because they may omit actions required by the current
+top-$k$ objective, and reweighting inside the stale support cannot recover the
+missing teacher scores. One-sample Monte Carlo (MC) avoids this fixed-support
+mismatch through importance-correctable samples from the stale rollout policy,
+but suffers from high variance. This motivates multi-sample MC, which caches
+and teacher-scores multiple stale-policy samples at each decoding step,
+preserving MC correctability while reducing one-sample variance.
+
+Finally, we instantiate these findings in \textbf{AsyncOPD}, a fully
+asynchronous OPD pipeline that overlaps student rollout, teacher scoring, and
+learner updates. On Qwen3-Base models, AsyncOPD improves training throughput
+by $1.6\times$ to $3.8\times$ over strict synchronous training while
+maintaining comparable accuracy.
+Our contributions are:
+\begin{itemize}[leftmargin=*]
+  \item We provide the first systematic study of staleness in asynchronous OPD through the lens of an OPD-specific teacher-cache constraint.
+  \item We show that KL direction changes the stale-data problem: forward KL is comparatively robust to stale rollouts, whereas reverse KL is vulnerable because it is
+  student-weighted~(\cref{sec:opd-staleness}).
+  \item We identify that the most effective reverse-KL policy-gradient surrogate uses the advantage recomputed at learner time without clipping, and that
+  advanced asynchronous RL surrogates do not improve over this
+  choice~(\cref{sec:reverse-kl-estimator-design}).
+  \item We show that stale student top-$k$ supports are support-mismatched,
+  while one-sample MC remains correctable but high-variance; this motivates
+  multi-sample MC~(\cref{sec:estimator-design}).
+  \item We present and open-source \textbf{AsyncOPD}, a fully asynchronous OPD
+  training pipeline, and demonstrate improved
+  training efficiency while maintaining OPD quality~(\cref{sec:asyncopd}).
+\end{itemize}

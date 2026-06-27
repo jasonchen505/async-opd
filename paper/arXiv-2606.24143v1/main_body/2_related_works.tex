@@ -1,0 +1,50 @@
+\section{Related Works}
+
+\paragraph{On-Policy Distillation}
+
+On-policy distillation (OPD) trains a student on its own rollouts while using a
+teacher to provide dense token-level feedback on the visited
+prefixes~\citep{opd-survey,tml-opd}.
+%This makes OPD distinct from off-policy distillation, which trains on external or teacher-generated trajectories, and from RL-style post-training, which often uses sparse sequence-level feedback. 
+GKD~\citep{gkd} introduced a token-level KL
+formulation, while MiniLLM~\citep{minillm} studied a
+sequence-level reverse-KL variant. \citet{li2026rethinking} study token-level
+OPD training dynamics and recipes for unstable configurations. TIP~\citep{tip}
+characterizes per-token importance through student entropy and teacher-student
+divergence. G-OPD~\citep{g-opd} interprets token-level OPD as dense
+KL-constrained RL and extends it with reward scaling. 
+These works clarify OPD as an effective post-training objective, but assume
+rollouts, teacher scoring, and learner updates stay synchronized.
+%These works clarify OPD as an effective post-training objective, but they largely assume that rollouts, teacher evaluations, and learner updates are synchronized under the same or nearly same student policy.
+
+\paragraph{Asynchronous RL}
+
+In synchronous RL pipelines, training often waits for the longest rollout in a
+batch to finish, leaving learner resources idle. Asynchronous RL improves
+hardware utilization by decoupling rollout generation from learner updates.
+Async RLHF~\citep{async-rlhf} overlaps generation and learning so that new
+samples are produced while the learner trains on earlier ones. StreamRL~\citep{
+streamrl} further disaggregates the RLHF pipeline into streaming stages.
+AReaL~\citep{areal} fully decouples rollout workers from training workers for
+continuous asynchronous execution. Laminar~\citep{laminar} uses
+fine-grained weight synchronization for trajectory-level asynchrony. However,
+asynchronous RL must learn from stale-policy data. Decoupled PPO~\citep{areal}
+stabilizes asynchronous RL training by separating the behavior policy for stale
+rollouts from the proximal policy that anchors PPO~\citep{ppo} updates. M2PO~\citep{m2po}
+stabilizes stale updates with second-moment importance-weight constraints, and
+A-3PO~\citep{a-3po} reduces decoupled PPO overhead through staleness-aware
+interpolation.
+
+
+
+\paragraph{Asynchronous OPD}
+
+VeRL~\citep{verl} implements step-off OPD schedulers that overlap student
+rollout, teacher scoring, and learner update by fixing rollout lag to one or two
+learner steps. These schedulers establish the practical feasibility of
+asynchronous OPD, but leave open how OPD estimators behave under stale
+teacher-scored caches. KDFlow~\citep{kdflow} improves systems efficiency for LLM
+distillation by decoupling teacher inference from learner training and
+transmitting teacher hidden states, but targets synchronous OPD and leaves
+asynchronous execution as future work. We study this missing asynchronous OPD
+regime directly and build AsyncOPD from the resulting estimator choices.

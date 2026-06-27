@@ -1,0 +1,99 @@
+\section{Preliminaries: On-Policy Distillation}
+\label{sec:preliminaries}
+
+\paragraph{OPD setup}
+At each decoding timestep, we view the visited prefix $s$ as the local state
+and the next token $a$ as the action. Let $q(a \mid s)$ denote the teacher
+policy and $p_\theta(a \mid s)$ denote the current student policy.
+Following prior work on token-level OPD~\citep{tml-opd,g-opd,li2026rethinking},
+we apply local losses to generated output tokens and analyze the resulting
+objectives at a fixed prefix state $s$.
+\begin{comment}
+Following prior work on token-level OPD~\citep{tml-opd,g-opd,li2026rethinking},
+we use a per-token formulation: a student-generated rollout $x_{1:T}$ induces visited prefix states
+$s_t=x_{<t}$, and training applies the summed local loss
+$\mathcal{L}(\theta; x_{1:T})=\sum\nolimits_{t=1}^{T}\ell(\theta; s_t)$. \kg{fix: we do not put loss on prompt tokens, only output tokens}
+We analyze the local objectives at a fixed prefix state $s$.
+\end{comment}
+OPD can be defined with different divergences; forward and reverse KL are two
+standard choices~\citep{gkd}.
+
+\paragraph{Forward-KL OPD}
+
+At a fixed prefix $s$, forward-KL OPD is teacher-weighted:
+\begin{align}
+D_F(\theta; s)
+&=
+\mathrm{KL}\!\left(q(\cdot \mid s)\,\|\,p_\theta(\cdot \mid s)\right)
+=
+\textstyle\sum\nolimits_{a\in\mathcal{V}} q(a\mid s)
+\left(\log q(a\mid s)-\log p_\theta(a\mid s)\right).
+\label{eq:dense-forward-kl}
+\end{align}
+At a fixed prefix $s$, the gradient is $\nabla_\theta D_F(\theta; s) = -\textstyle\sum\nolimits_{a\in\mathcal{V}}q(a\mid s)\nabla_\theta\log p_\theta(a\mid s).$
+
+\paragraph{Reverse-KL OPD}
+
+At the same prefix, reverse-KL OPD is student-weighted:
+\begin{align}
+D_R(\theta; s)
+&=
+\mathrm{KL}\!\left(p_\theta(\cdot \mid s)\,\|\,q(\cdot \mid s)\right)
+=
+-\textstyle\sum\nolimits_{a\in\mathcal{V}}p_\theta(a\mid s)
+\left(\log q(a\mid s)-\log p_\theta(a\mid s)\right).
+\label{eq:dense-reverse-kl}
+\end{align}
+Differentiating and using
+$\mathbb{E}_{a\sim p_\theta(\cdot\mid s)}
+[\nabla_\theta \log p_\theta(a\mid s)]
+=\nabla_\theta\sum_a p_\theta(a\mid s)=0$ gives
+\begin{align}
+\nabla_\theta D_R(\theta; s)
+&=
+\textstyle\sum\nolimits_{a\in\mathcal{V}}
+p_\theta(a\mid s)
+\left(
+\log p_\theta(a\mid s)-\log q(a\mid s)+1
+\right)
+\nabla_\theta\log p_\theta(a\mid s) \nonumber\\
+&=
+-\textstyle\sum\nolimits_{a\in\mathcal{V}}
+p_\theta(a\mid s)
+\left(\log q(a\mid s)-\log p_\theta(a\mid s)\right)
+\nabla_\theta\log p_\theta(a\mid s).
+\label{eq:reverse-kl-gradient}
+\end{align}
+Viewing \cref{eq:reverse-kl-gradient} as a policy-gradient estimator and
+$A=\log q(a\mid s)-\log p(a\mid s)$ as the advantage term connects reverse-KL
+OPD to standard RL training machinery, and practical implementations typically
+use PPO-style surrogates. Given behavior-policy samples
+$a\sim p_{\mathrm{beh}}$, define
+$\rho_\theta(a,s)=p_\theta(a\mid s)/p_{\mathrm{beh}}(a\mid s)$ and
+$\bar\rho_\theta(a,s)=\operatorname{clip}(\rho_\theta(a,s),1-\epsilon,1+\epsilon)$.
+The PPO-style local surrogate uses these ratios with a frozen behavior-time
+signal $A_{\mathrm{beh}}(a,s)$, where $\operatorname{sg}(\cdot)$ denotes stop-gradient:
+\begin{align}
+L_{\mathrm{PPO}}(\theta; A_{\mathrm{beh}})
+=
+-\mathbb{E}_{a\sim p_{\mathrm{beh}}}
+\left[
+\min\left(
+\rho_\theta\operatorname{sg}\!\left(A_{\mathrm{beh}}\right),
+\bar\rho_\theta\operatorname{sg}\!\left(A_{\mathrm{beh}}\right)
+\right)
+\right].
+\label{eq:ppo-style-surrogate}
+\end{align}
+\paragraph{Sparse and sampled implementations}
+
+The dense objectives above are full-vocabulary references. Practical OPD
+instead evaluates local KL losses on finite supports or sampled
+actions~\citep{tml-opd,li2026rethinking}, trading computation against support coverage and estimator variance.
+\textbf{Sparse top-$k$} implementations choose a support $S(s)$ and evaluate the
+corresponding restricted KL after renormalizing teacher and student
+distributions on $S(s)$. \textbf{Monte Carlo (MC)} implementations draw actions from
+a proposal distribution and estimate the corresponding local gradient; for
+reverse KL, this yields the
+student-sampled policy-gradient estimator. Details are in
+\cref{app:sparse-implementations}.

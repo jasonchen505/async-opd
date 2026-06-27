@@ -1,0 +1,29 @@
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.08}
+\caption{Additional AsyncOPD scheduler results for Qwen3 students with thinking disabled. Train tok/s is training throughput; parentheses show speedup over the matched strict-sync baseline. Overlap is concurrent OPD-stage activity. Avg@32 is final AIME24. AsyncOPD achieves the highest throughput and overlap in all matched settings while maintaining comparable final accuracy.}
+\label{tab:asyncopd-scheduler-qwen3-results}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}llrrrrrr@{}}
+\toprule
+Student & Scheduler & \multicolumn{3}{c}{MC64} & \multicolumn{3}{c}{MC1} \\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}
+ &  & Train tok/s ($\times$ sync) & Overlap & Avg@32 & Train tok/s ($\times$ sync) & Overlap & Avg@32 \\
+\midrule
+\multirow{3}{*}{1.7B} & Strict sync & 11.2k (1.00$\times$) & 0.78 & \textbf{35.00} & 11.7k (1.00$\times$) & 0.78 & \textbf{35.21} \\
+ & Two-step-off & 18.0k (1.61$\times$) & 1.58 & 32.81 & 20.8k (1.78$\times$) & 1.71 & 33.54 \\
+ & AsyncOPD (ours) & \textbf{24.2k (2.16$\times$)} & \textbf{2.07} & 33.23 & \textbf{37.0k (3.17$\times$)} & \textbf{2.56} & 34.79 \\
+\midrule
+\multirow{3}{*}{4B} & Strict sync & 4.5k (1.00$\times$) & 0.87 & 54.90 & 7.4k (1.00$\times$) & 0.83 & 56.15 \\
+ & Two-step-off & 11.5k (2.58$\times$) & 1.54 & \textbf{56.77} & 13.0k (1.75$\times$) & 1.63 & \textbf{58.02} \\
+ & AsyncOPD (ours) & \textbf{17.0k (3.82$\times$)} & \textbf{2.15} & 54.69 & \textbf{18.5k (2.49$\times$)} & \textbf{2.26} & 56.25 \\
+\midrule
+\multirow{3}{*}{8B} & Strict sync & 5.6k (1.00$\times$) & 0.86 & 59.69 & 3.9k (1.00$\times$) & 0.87 & 58.96 \\
+ & Two-step-off & 7.5k (1.34$\times$) & 1.45 & 58.33 & 9.6k (2.45$\times$) & 1.61 & \textbf{60.73} \\
+ & AsyncOPD (ours) & \textbf{10.1k (1.81$\times$)} & \textbf{2.11} & \textbf{60.52} & \textbf{10.9k (2.78$\times$)} & \textbf{2.17} & 58.65 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}

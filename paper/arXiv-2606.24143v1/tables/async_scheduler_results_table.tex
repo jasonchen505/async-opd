@@ -1,0 +1,30 @@
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1}
+\captionsetup{skip=3pt}
+\caption{AsyncOPD scheduler results for Qwen3-Base models. Train tok/s is training throughput; parentheses show speedup over the matched strict-sync baseline. Overlap is concurrent OPD-stage activity. Avg@32 is final AIME24. AsyncOPD achieves the highest throughput and overlap in all matched settings while maintaining comparable final accuracy.}
+\label{tab:asyncopd-scheduler-results}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}llrrrrrr@{}}
+\toprule
+\multirow{2.5}{*}{Student} & \multirow{2.5}{*}{Scheduler} & \multicolumn{3}{c}{MC64} & \multicolumn{3}{c}{MC1} \\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}
+ &  & Train tok/s ($\times$ sync) & Overlap & Avg@32 & Train tok/s ($\times$ sync) & Overlap & Avg@32 \\
+\midrule
+\multirow{3}{*}{Qwen3-1.7B-Base} & Strict sync & 8.7k (1.00$\times$) & 0.81 & 8.85 & 8.6k (1.00$\times$) & 0.82 & \textbf{8.65} \\
+ & Two-step-off & 14.2k (1.64$\times$) & 1.49 & 8.23 & 18.5k (2.15$\times$) & 1.65 & 8.12 \\
+ & AsyncOPD (ours) & \textbf{23.4k (2.70$\times$)} & \textbf{2.13} & \textbf{9.38} & \textbf{28.1k (3.28$\times$)} & \textbf{2.31} & 8.44 \\
+\midrule
+\multirow{3}{*}{Qwen3-4B-Base} & Strict sync & 9.5k (1.00$\times$) & 0.81 & \textbf{25.00} & 8.1k (1.00$\times$) & 0.82 & 23.33 \\
+ & Two-step-off & 12.4k (1.30$\times$) & 1.64 & 23.85 & 12.9k (1.60$\times$) & 1.65 & \textbf{23.54} \\
+ & AsyncOPD (ours) & \textbf{15.8k (1.66$\times$)} & \textbf{2.19} & \textbf{25.00} & \textbf{16.4k (2.03$\times$)} & \textbf{2.27} & 23.44 \\
+\midrule
+\multirow{3}{*}{Qwen3-8B-Base} & Strict sync & 7.5k (1.00$\times$) & 0.81 & 26.56 & 6.5k (1.00$\times$) & 0.84 & 28.44 \\
+ & Two-step-off & 11.6k (1.55$\times$) & 1.76 & 26.56 & 9.6k (1.47$\times$) & 1.63 & \textbf{28.85} \\
+ & AsyncOPD (ours) & \textbf{14.5k (1.94$\times$)} & \textbf{2.24} & \textbf{28.65} & \textbf{10.6k (1.63$\times$)} & \textbf{2.17} & 27.50 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}

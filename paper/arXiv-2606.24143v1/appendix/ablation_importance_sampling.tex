@@ -1,0 +1,39 @@
+Before treating multi-sampling as an improvement, we separate it from IS.
+Increasing $m$ changes the Monte Carlo variance of the estimator. It does not
+define the target distribution. Old-to-current IS is still the mechanism that
+turns behavior-policy samples into an estimator of the current reverse-KL local
+gradient.
+\Cref{fig:aime24-mc-is-ablation} compares MC1 and MC16 with and without IS to
+test this distinction directly.
+
+\input{figures/aime24_mc_is_ablation_figure}
+
+
+\begin{comment}
+\Cref{tab:aime24-mc-is-ablation-slopes} reports the corresponding
+staleness-sensitivity slopes.
+
+\begin{table}[!ht]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.08}
+\caption{OLS staleness-sensitivity slopes for the MC sample-count and
+importance-sampling ablation. Entries report $\beta$ from fitting accuracy
+against $\log_2(\mathrm{staleness}+1)$; more negative values indicate stronger
+degradation with staleness.}
+\label{tab:aime24-mc-is-ablation-slopes}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Method & \multicolumn{3}{c}{Log $\beta$} \\
+\cmidrule(l){2-4}
+ & AIME24 & AIME25 & AMC \\
+\midrule
+MC1 + IS & -0.69 & -0.38 & -1.12 \\
+MC1, no IS & -0.53 & -0.40 & -0.82 \\
+MC16 + IS & -0.46 & -0.24 & -0.74 \\
+MC16, no IS & -2.87 & -2.55 & -6.43 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\end{comment}

@@ -1,0 +1,81 @@
+\section{Multi-Sample MC Variance at Large Staleness}
+\label{app:mc-variance-large-staleness}
+
+We measure how multi-sample MC reduces the variance of the old-to-current IS
+surrogate at large staleness.  At timestep $t$ with prefix $s_t$, local MC
+actions $a_{t,1},\ldots,a_{t,m}$ are sampled iid with replacement from
+$p_{\mathrm{old}}(\cdot\mid s_t)$ (duplicates are allowed), and the learner
+evaluates
+\begin{align}
+\widehat L_m^{\mathrm{MC}}(\theta;s_t)
+=
+-\frac{1}{m}\sum_{i=1}^{m}
+\rho_\theta(a_{t,i},s_t)
+\operatorname{sg}\!\left(A_\theta(a_{t,i},s_t)\right),
+\qquad
+\rho_\theta(a,s)=\frac{p_\theta(a\mid s)}{p_{\mathrm{old}}(a\mid s)}.
+\end{align}
+Using the Qwen3-4B-Base staleness-128 runs, we report $R_m^{\mathrm{local}}$
+in the fixed-prefix column and $R_m^{\mathrm{seq}}$ in the sequence-level
+column of \cref{tab:app-mc-variance-large-staleness}.  Both ratios are
+normalized to the corresponding $m=1$ estimator within the same old-to-current
+pair:
+\begin{align}
+R_m^{\mathrm{local}}
+&=
+\frac{
+\mathbb{E}_{s_t}\!\left[
+\operatorname{Var}_{a_{t,1},\ldots,a_{t,m}
+\sim p_{\mathrm{old}}(\cdot\mid s_t)}
+\left(\widehat L_m^{\mathrm{MC}}(\theta;s_t)\mid s_t\right)
+\right]}
+{
+\mathbb{E}_{s_t}\!\left[
+\operatorname{Var}_{a_t\sim p_{\mathrm{old}}(\cdot\mid s_t)}
+\left(\widehat L_1^{\mathrm{MC}}(\theta;s_t)\mid s_t\right)
+\right]}, \\
+R_m^{\mathrm{seq}}
+&=
+\frac{
+\operatorname{Var}\!\left[
+\frac{1}{T}\sum_{t=1}^{T}\widehat L_m^{\mathrm{MC}}(\theta;s_t)
+\right]}
+{
+\operatorname{Var}\!\left[
+\frac{1}{T}\sum_{t=1}^{T}\widehat L_1^{\mathrm{MC}}(\theta;s_t)
+\right]} .
+\end{align}
+For $R_m^{\mathrm{seq}}$, the generated prefix path $s_{1:T}$ is fixed when
+computing the variance; the MC samples are local scorer queries at each fixed
+prefix, not separate rollout branches.
+
+\begin{table}[!ht]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{6pt}
+\renewcommand{\arraystretch}{1.08}
+\caption{MC variance ratios at large staleness.  The fixed-prefix column
+isolates local next-token action-sampling variance; the sequence-level column
+averages the same estimator over generated timesteps before computing
+variance.}
+\label{tab:app-mc-variance-large-staleness}
+\begin{tabular}{@{}rrr@{}}
+\toprule
+Diagnostic $m$ & Fixed-prefix ratio $R_m^{\mathrm{local}}$ &
+Sequence-level ratio $R_m^{\mathrm{seq}}$ \\
+\midrule
+1  & 1.000 & 1.000 \\
+4  & 0.255 & 0.338 \\
+16 & 0.0588 & 0.152 \\
+64 & 0.0149 & 0.112 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\Cref{tab:app-mc-variance-large-staleness} shows that larger $m$ consistently
+reduces variance.  Fixed-prefix ratios closely follow the $1/m$ reference
+($m=64$ leaves $1.49\%$ of the one-sample local variance, versus
+$1/64=1.56\%$).  After timestep aggregation, $m=64$ still leaves only
+$11.2\%$ of the one-sample sequence-level variance, showing that multi-sample
+MC reduces variance in practice even though sequence-level averaging makes the
+reduction less extreme than the local next-token effect.

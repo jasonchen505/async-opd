@@ -1,0 +1,70 @@
+\section{Sparse and Monte Carlo Reverse-KL Implementations}
+\label{app:sparse-implementations}
+
+\subsection{Sparse Top-\texorpdfstring{$k$}{k} Reverse-KL OPD}
+\label{app:sparse-topk}
+
+The dense reverse-KL objective in \cref{eq:dense-reverse-kl} sums over the full
+vocabulary. A sparse top-$k$ implementation instead evaluates reverse KL on a
+finite student support
+\begin{align}
+S_\theta(s)=\operatorname{TopK}\!\left(p_\theta(\cdot\mid s),k\right).
+\end{align}
+For any support $S$, define the restricted normalizers
+$Z_p^S(s)=\sum\nolimits_{u\in S}p_\theta(u\mid s)$ and
+$Z_q^S(s)=\sum\nolimits_{u\in S}q(u\mid s)$, and the renormalized
+distributions
+\begin{align}
+\tilde p_\theta^S(a\mid s)
+=
+\frac{p_\theta(a\mid s)\mathbf{1}[a\in S]}{Z_p^S(s)},
+\qquad
+\tilde q^S(a\mid s)
+=
+\frac{q(a\mid s)\mathbf{1}[a\in S]}{Z_q^S(s)}.
+\end{align}
+The sparse reverse-KL objective is
+\begin{align}
+D_R^S(\theta;s)
+&=
+\mathrm{KL}\!\left(\tilde p_\theta^S(\cdot\mid s)\,\|\,\tilde q^S(\cdot\mid s)\right)
+\nonumber\\
+&=
+-\sum\nolimits_{a\in S}
+\tilde p_\theta^S(a\mid s)
+\left(
+\log \tilde q^S(a\mid s)-\log \tilde p_\theta^S(a\mid s)
+\right).
+\end{align}
+In practice, when $S=S_\theta(s)$, we treat the selected top-$k$ support as
+fixed during the local update.
+
+\subsection{Monte Carlo Reverse-KL OPD}
+\label{app:mc-reverse-kl}
+
+Let $A_\theta(a,s)=\log q(a\mid s)-\log p_\theta(a\mid s)$. From
+\cref{eq:reverse-kl-gradient}, the dense reverse-KL gradient can be written as
+\begin{align}
+\nabla_\theta D_R(\theta;s)
+=
+-\mathbb{E}_{a\sim p_\theta(\cdot\mid s)}
+\left[
+A_\theta(a,s)\nabla_\theta\log p_\theta(a\mid s)
+\right].
+\end{align}
+A one-sample current-policy Monte Carlo estimator is therefore
+\begin{align}
+\widehat g_{\mathrm{MC}}(s,a)
+=
+-A_\theta(a,s)\nabla_\theta\log p_\theta(a\mid s),
+\qquad
+a\sim p_\theta(\cdot\mid s).
+\end{align}
+With $m$ independent samples $a_i\sim p_\theta(\cdot\mid s)$, the corresponding
+multi-sample estimator averages the same local term:
+\begin{align}
+\widehat g_m(s)
+=
+-\frac{1}{m}\sum\nolimits_{i=1}^{m}
+A_\theta(a_i,s)\nabla_\theta\log p_\theta(a_i\mid s).
+\end{align}

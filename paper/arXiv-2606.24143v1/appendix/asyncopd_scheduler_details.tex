@@ -1,0 +1,115 @@
+\section{AsyncOPD Scheduler Details}
+\label{app:asyncopd-scheduler-details}
+
+This appendix gives the implementation details omitted from \cref{sec:asyncopd}.
+Our scheduler, AsyncOPD, follows the fully asynchronous systems structure of
+AReaL~\citep{areal}, but the queue contains OPD cache items rather than
+reward-labeled RL trajectories.
+
+\paragraph{Queue interface.}
+The pipeline has three long-running stages: rollout generation, teacher scoring,
+and learner training. Rollout workers sample trajectories from their latest
+synchronized student snapshot. For each visited prefix $s$, they cache the MC
+actions, rollout log probabilities under $p_{\mathrm{old}}$, and the rollout
+student version. The main scheduler comparison uses MC64; the MC1 runs use the
+same queue interface with one cached action. The teacher scores the cached
+actions. The learner then recomputes $\log p_\theta(a\mid s)$ and
+$A_\theta(a,s)$ under the current student, and applies the unclipped
+old-to-current IS estimator from \cref{sec:estimator-design}.
+
+\paragraph{Weight synchronization and queue capacity.}
+During AsyncOPD weight synchronization, rollout workers pause generation. In the
+keep-mode used for the scheduler experiments, in-flight requests are not
+discarded: the already sampled token prefix is kept, the student weights are
+updated, and the running-request prefix cache is reset so the engine rebuilds
+the attention state for that prefix under the new weights before generation
+resumes. Thus, tokens before the synchronization point are reused rather than
+regenerated, while later tokens are sampled under the new student snapshot. Each
+completed sample records the token index at which the active weight version
+changes. The queue-depth parameter $\tau$ is enforced as a capacity bound rather
+than as a learner-side drop rule. The coordinator creates a semaphore with
+$(\tau+1)B$ permits, where $B$ is the effective train batch size. The prompt
+feeder acquires one permit before submitting a prompt to rollout, and the train
+dispatcher releases permits only after the corresponding samples have been
+consumed by a learner update. During weight synchronization, a sync gate
+prevents the feeder from using newly released permits until rollout workers have
+received the updated weights. Thus, smaller $\tau$ limits the amount of
+unconsumed rollout work in the pipeline, while larger $\tau$ permits a deeper
+backlog and more overlap. The queues themselves remain FIFO; items are not
+evicted for being stale.
+
+\paragraph{Training throughput metric.}
+The table reports training throughput. Let $n_j$ be the number of
+response tokens used by learner update $j$, and let $t_j$ be the train
+wall-clock time after that update. Discarding the first five warmup updates, we
+compute
+\[
+  \mathrm{throughput}
+  = \frac{\sum_{j=6}^{J} n_j}{\sum_{j=6}^{J}(t_j-t_{j-1})}
+  = \frac{\sum_{j=6}^{J} n_j}{t_J - t_5}.
+\]
+Speedups are normalized to the strict-sync run with the same student and MC
+setting.
+
+\paragraph{Pipeline overlap metric.}
+Let $\mathcal{S}=\{\text{rollout},\text{teacher},\text{train}\}$.
+For teacher and train, we merge overlapping busy intervals within each stage and
+compute the merged busy time $T_s$. Rollout has $N_r$ workers, so we
+first merge intervals within each worker $i$ and then define the rollout-stage
+busy time as the worker-normalized average
+\[
+  T_{\mathrm{rollout}} = \frac{1}{N_r}\sum_{i=1}^{N_r} T_{\mathrm{rollout},i}.
+\]
+Let $T_{\mathrm{wall}}$ be the elapsed train wall-clock
+interval from the first to the last recorded pipeline-stage interval. We define
+\[
+  \mathrm{overlap} = \frac{\sum_{s\in\mathcal{S}} T_s}{T_{\mathrm{wall}}}.
+\]
+A mostly serial schedule has overlap near $1$, and the maximum remains $3$:
+all rollout workers, teacher scoring, and training busy for the full interval.
+
+\paragraph{Hardware and testing protocol.}
+Each scheduler run uses one 8-GPU node. One GPU is reserved for teacher scoring.
+The remaining seven GPUs are the rollout/training pool. Rollout generation uses
+data parallelism, and learner training uses PyTorch FSDP. Strict sync runs
+time-share this pool: all seven GPUs run rollout, then all seven switch to
+training, and the cycle repeats. The two-step-off and our AsyncOPD runs
+split the same seven GPUs concurrently: 4 GPUs for rollout workers and 3 GPUs
+for the FSDP trainer.
+
+For each student size and MC setting, we compare strict sync, two-step-off, and
+our AsyncOPD scheduler with the same teacher, training data, evaluation
+metrics, and reverse-KL estimator: current-policy $A_\theta$, no clipping, and
+old-to-current IS correction. Two-step-off fixes a two-update offset between
+rollout and the learner update that consumes it, so stale rollout reuse is
+static and controlled rather than produced by queue timing. We use this offset
+because it is the fastest static step-off schedule under the 4-rollout/3-trainer
+split. The OPD pipeline has three serial stages: rollout generation, teacher
+scoring, and learner training. Therefore, a two-step offset is enough to keep all
+stages occupied in the gated schedule. Larger offsets only make the consumed data
+older; they do not create another OPD stage to overlap or remove the step-off
+batch barrier. We measure final-checkpoint Avg@32 and train wall-clock time
+over the same training horizon.
+
+\paragraph{Qwen3-Base train-time accuracy.}
+\Cref{fig:asyncopd-accuracy-by-loss-model} provides the train-time view for
+Qwen3-Base students. AsyncOPD reaches later checkpoints sooner, so accuracy
+improves earlier in wall-clock time across student sizes and MC settings.
+
+\input{figures/async_scheduler_accuracy_by_loss_model}
+
+\paragraph{Additional Qwen3 AsyncOPD results.}
+For the Qwen3 1.7B, 4B, and 8B student rows, we disable thinking at the
+tokenizer prompt-formatting level: prompt construction uses the Qwen3
+tokenizer's non-thinking chat-template mode before rollout and evaluation.
+\Cref{tab:asyncopd-scheduler-qwen3-results,fig:asyncopd-accuracy-qwen3-by-loss-model}
+report this comparison. The systems pattern matches the
+Qwen3-Base results: AsyncOPD has the highest throughput and overlap, 
+reaching up to $3.8\times$ strict-sync throughput on MC64 and up to
+$3.2\times$ on MC1. The train-time accuracy plots show the same wall-clock
+pattern as the main Qwen3-Base results: AsyncOPD reaches later checkpoints
+sooner, so accuracy improves earlier across student sizes and MC settings.
+
+\input{tables/async_scheduler_qwen3_results_table}
+
+\input{figures/async_scheduler_accuracy_qwen3_by_loss_model}

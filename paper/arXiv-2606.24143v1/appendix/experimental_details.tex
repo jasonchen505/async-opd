@@ -1,0 +1,77 @@
+\section{Experimental Details}
+\label{app:experimental-details}
+
+This section details the experimental setup. Unless explicitly stated otherwise, experiments use the common setup in \cref{tab:app-common-experimental-settings} and report final-checkpoint Avg@32 accuracy. Our implementation uses vLLM~\citep{vllm} for rollout generation and teacher scoring, PyTorch FSDP~\citep{pytorch} for learner training, and runs each experiment on a single 8$\times$B200 node. Individual experiments take roughly 1--12 hours, depending on the setting. Asset URLs, license names, and versions are summarized in \cref{tab:app-asset-licenses}.
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.08}
+\caption{Experimental settings.}
+\label{tab:app-common-experimental-settings}
+\begin{tabular}{@{}p{0.26\textwidth}p{0.68\textwidth}@{}}
+\toprule
+Setting & Value \\
+\midrule
+Student & Qwen3-4B-Base for main staleness/estimator experiments; AsyncOPD experiments also use Qwen3-\{1.7B,4B,8B\}-Base and thinking-disabled Qwen3-\{1.7B,4B,8B\}~\citep{qwen3}. \\
+Teacher & Qwen3-30B-A3B-Instruct-2507~\citep{qwen3} \\
+Training data & DeepMath~\citep{he2025deepmath} filtered to 57{,}630 math problems with difficulty level at least 6 \\
+Prompt / response lengths & 2{,}048 prompt tokens / 16{,}384 response tokens \\
+Training horizon & 200 training iterations; in the common setup each iteration contains four mini-batch optimizer updates \\
+Optimization & batch size 256, mini-batch size 64 \\
+Optimizer & AdamW-style optimizer with learning rate $3\times 10^{-6}$, constant schedule, weight decay 0.01 \\
+PPO clipping & $\epsilon=0.2$ for clipped PPO-style surrogates \\
+M2PO budget & $0.01$ \\
+Rollout generation & temperature 1.0, top-$p=1.0$, no top-$k$ truncation \\
+Evaluation generation & 32 samples per problem, temperature 1.0 \\
+Implementation & vLLM rollout and teacher scoring; PyTorch FSDP learner training \\
+Hardware & Single 8$\times$B200 node \\
+GPU allocation & One teacher GPU; strict sync time-shares seven GPUs between rollout and training; stale-cache sweeps and AsyncOPD use concurrent rollout and trainer GPU pools \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Constructing the staleness axis.}
+The main text uses staleness as an experimental control over how old the cached
+rollout data is when the learner updates on it. In all staleness plots and
+tables in \cref{sec:opd-staleness,sec:reverse-kl-estimator-design,sec:estimator-design},
+staleness is measured in train-batch steps. One train-batch step is one logical
+rollout batch consumed by the learner for a training iteration. The sweep value
+$k$ is therefore the target number of train-batch steps by which the consumed
+cache trails the current learner; equivalently, it is the target cache depth in
+logical rollout batches. A value $k=0$ is synchronous: rollout, teacher scoring,
+training, and weight synchronization occur in strict sequence. For $k>0$, the
+run first generates exactly $k$ rollout batches with the initial student
+snapshot before the first learner update. Training then consumes the oldest
+available generated batch; after each learner update and weight synchronization,
+a new rollout batch is generated with the latest student snapshot whenever
+needed to restore the target cache depth.
+
+This protocol is the operational source of the prefix- and action-level
+staleness discussed in the main text: the consumed prefixes and cached actions
+come from an older rollout student, while the update is applied to the current
+student. For a consumed rollout batch, let $t_{\mathrm{roll}}$ be the
+train-batch index of the student snapshot used for generation and
+$t_{\mathrm{train}}$ be the train-batch index at learner time. The staleness
+used in the plots is
+\[
+\Delta_{\mathrm{batch}} = t_{\mathrm{train}} - t_{\mathrm{roll}} .
+\]
+All examples in a logical batch share the same rollout snapshot and therefore
+share the same $\Delta_{\mathrm{batch}}$. Under the controlled cache protocol,
+$\Delta_{\mathrm{batch}}$ ramps as $0,1,2,\ldots$ while the initial cache is
+drained and then plateaus at $k$. Thus a 64-batch target cache depth is plotted
+as staleness 64. A train-batch step can contain multiple mini-batch optimizer
+updates; in the common setup, $B=256$ and $B_{\mathrm{mini}}=64$, so each
+train-batch step contains $M=B/B_{\mathrm{mini}}=4$ optimizer updates. This
+conversion is useful for implementation accounting, but it is not the staleness
+axis used in the plots.
+
+We use $k$ as the x-axis because it is the controlled train-batch staleness
+intervention shared across methods. The sweep covers
+$k\in\{0,1,2,4,8,16,32,64,128\}$ across the forward-KL, reverse-KL /
+PPO-style, M2PO / DecPPO, top-$k$, and Monte-Carlo support-size variants; apart
+from the estimator choice and $k$, these runs share the common model, data,
+batch-size, generation, and evaluation settings in
+\cref{tab:app-common-experimental-settings}.

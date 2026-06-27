@@ -1,0 +1,32 @@
+\section{Conclusion}
+We present the first systematic study of staleness in asynchronous on-policy
+distillation (OPD). Our results show that KL direction shapes the stale-data
+problem: forward KL remains robust to stale rollouts, whereas reverse KL is more
+vulnerable because it is student-weighted. In reverse-KL OPD, the most effective
+policy-gradient surrogate uses the current advantage recomputed at learner time
+without clipping; advanced asynchronous RL surrogates do not improve over this
+choice. We also find that stale student top-$k$ supports are support-mismatched,
+whereas one-sample Monte Carlo (MC) remains correctable but high-variance. This
+contrast motivates multi-sample MC, which preserves MC correctability while
+reducing one-sample variance. Finally, we present and open-source
+\textbf{AsyncOPD}, a fully asynchronous OPD training pipeline built from these
+estimator choices, improving training efficiency while maintaining OPD quality.
+
+
+\paragraph{Limitations and Future Work}
+% Our study focuses on sparse and Monte Carlo OPD estimators, and does not
+% evaluate full-vocabulary dense KL in the asynchronous pipeline. Dense KL avoids
+% cached support mismatch, but is difficult to implement efficiently when
+% rollout, teacher scoring, and learner updates are decoupled.
+% KDFlow~\citep{kdflow} suggests a promising systems direction by transmitting
+% teacher hidden states and recomputing logits on the student side, but applies
+% this mechanism only to synchronous OPD and leaves asynchronous execution as
+% future work. Extending such dense-KL mechanisms to truly asynchronous OPD,
+% while handling stale rollout data and preserving throughput, is an important future
+% direction.
+% A second limitation is scale. Our experiments are conducted on an 8-GPU
+% single-node setup. Extending asynchronous OPD to larger multi-node clusters will
+% require additional systems design around scheduling and communication.
+
+We study sparse and Monte Carlo OPD estimators, not dense full-vocabulary KL in the asynchronous setting. Although dense KL avoids cached-support mismatch, it is difficult to implement efficiently when rollout, teacher scoring, and learner updates are decoupled. KDFlow~\citep{kdflow} suggests one path by transmitting teacher hidden states and recomputing student logits, but only for synchronous OPD. Extending this approach to asynchronous OPD while handling stale rollouts and preserving throughput is an important future direction.
+Our experiments are also limited to a single 8-GPU node by available resources, not by the pipeline itself; scaling to larger multi-node clusters remains future work.

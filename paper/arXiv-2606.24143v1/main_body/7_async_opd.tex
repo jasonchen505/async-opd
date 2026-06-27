@@ -1,0 +1,41 @@
+\section{AsyncOPD: Fully Asynchronous OPD}
+\label{sec:asyncopd}
+
+AsyncOPD is our fully
+asynchronous OPD system. Following AReaL~\citep{areal}, it overlaps rollout,
+teacher scoring, and learner updates.
+
+%\subsection{Scheduler and Experimental Setup}
+%\label{sec:asyncopd-scheduler-setup}
+
+% \input{figures/async_scheduler_trace_comparison}
+
+\paragraph{Scheduler}
+The step-off scheduler family was originally implemented in
+VeRL~\citep{verl}: a $k$-step-off run fixes rollout lag to $k$ learner updates,
+but still waits for complete rollout batches. AsyncOPD streams examples
+instead: workers pause only for weight sync, preserve in-flight prefixes,
+teacher scoring consumes completed items, and the learner updates once a scored
+batch is ready
+(\cref{fig:asyncopd-scheduler-timeline}).
+
+\input{figures/asyncopd_scheduler_timeline_figure}
+
+\paragraph{Experimental setup}
+
+The main comparison uses Qwen3-\{1.7B,4B,8B\}-Base students with the Qwen3-30B-A3B-Instruct-2507 teacher. All runs use the same reverse-KL estimator: current-policy $A_\theta$, no clipping, old-to-current IS, and either MC64 or MC1. We compare strict sync, two-step-off, and AsyncOPD for 100 training iterations on the same 8-GPU node; all AsyncOPD runs use $\tau=4$. \cref{app:asyncopd-scheduler-details} gives GPU allocation, queue-depth, and scheduler details.
+
+
+\paragraph{Experimental Results}
+%\label{sec:asyncopd-results}
+
+\Cref{tab:asyncopd-scheduler-results} reports training throughput, pipeline overlap 
+(average concurrent OPD-stage activity), and final AIME24 Avg@32 for the 
+Qwen3-Base students. AsyncOPD achieves the highest throughput and overlap 
+in every matched comparison. In MC64, it reaches up to $2.7\times$ the 
+strict-sync throughput while achieving the best or tied-best final accuracy. 
+MC1 shows the same trend: AsyncOPD delivers the highest throughput (up to $3.3\times$ strict-sync)
+and overlap for every student, with competitive final accuracy.
+\input{tables/async_scheduler_results_table}
+Train-time accuracy curves are reported in
+\cref{app:asyncopd-scheduler-details}.
